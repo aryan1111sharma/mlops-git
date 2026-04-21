@@ -1,0 +1,81 @@
+version: "3.9"
+
+networks:
+  sentrade-net:
+    driver: bridge
+
+volumes:
+  sentrade-data:
+  mlruns-data:
+
+services:
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.0
+    container_name: sentrade-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlruns-data:/mlflow/mlruns
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri /mlflow/mlruns
+      --default-artifact-root /mlflow/mlruns
+    networks:
+      - sentrade-net
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: sentrade-api
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      - SENTRADE_DB_PATH=/data/sentrade.db
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - sentrade-data:/data
+    depends_on:
+      - mlflow
+    networks:
+      - sentrade-net
+    restart: unless-stopped
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.pipeline
+    container_name: sentrade-pipeline
+    env_file: .env
+    environment:
+      - SENTRADE_DB_PATH=/data/sentrade.db
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - sentrade-data:/data
+    depends_on:
+      - mlflow
+    networks:
+      - sentrade-net
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    container_name: sentrade-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - SENTRADE_DB_PATH=/data/sentrade.db
+    volumes:
+      - sentrade-data:/data
+    depends_on:
+      - api
+    networks:
+      - sentrade-net
+    restart: unless-stopped

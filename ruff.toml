@@ -1,0 +1,13 @@
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "I"]
+ignore = [
+    "E501",   # line too long — handled by formatter, not enforced as error
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["F841"]
+"pipelines/*" = ["E402"]  # module-level imports not at top (sys.path manipulation)
+"api/*" = ["E402"]        # same pattern — sys.path fix before imports

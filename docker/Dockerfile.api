@@ -1,0 +1,48 @@
+# ── Stage 1: deps + model download ────────────────────────────────────────────
+FROM python:3.11-slim AS builder
+WORKDIR /build
+
+# System build tools (needed by some pip wheels)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential git \
+    && rm -rf /var/lib/apt/lists/*
+
+# CPU-only torch first — must precede requirements.txt so pip doesn't
+# pull the 2.4 GB CUDA build when it resolves torch==2.5.1 on Linux.
+RUN pip install --no-cache-dir \
+        torch==2.5.1 \
+        --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Pre-cache FinBERT weights inside the image so the first request is fast.
+# transformers downloads to /root/.cache/huggingface by default.
+RUN python -c "\
+from transformers import AutoTokenizer, AutoModelForSequenceClassification; \
+AutoTokenizer.from_pretrained('ProsusAI/finbert'); \
+AutoModelForSequenceClassification.from_pretrained('ProsusAI/finbert')"
+
+
+# ── Stage 2: lean runtime ──────────────────────────────────────────────────────
+FROM python:3.11-slim
+WORKDIR /app
+
+# Carry over installed packages and model cache from builder
+COPY --from=builder /usr/local/lib/python3.11/site-packages \
+                    /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /root/.cache/huggingface /root/.cache/huggingface
+
+# App source — only what the API needs
+COPY src/     src/
+COPY api/     api/
+COPY db/      db/
+COPY alerts/  alerts/
+COPY config/  config/
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+EXPOSE 8000
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

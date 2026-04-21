@@ -1,0 +1,110 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python pipelines/ingest.py
+    deps:
+    - path: config/config.yaml
+      hash: md5
+      md5: 14143d558caca83d33d0fac86a0f7ac5
+      size: 1298
+    - path: pipelines/ingest.py
+      hash: md5
+      md5: e85f7e9ad1bbbb3811de9c59e66163fb
+      size: 1120
+    - path: src/scraper.py
+      hash: md5
+      md5: dc4870343d132c496342cceef7edebbf
+      size: 1751
+    outs:
+    - path: data/raw/articles.parquet
+      hash: md5
+      md5: dc0cf954d681f97cfe765079fc1ab84e
+      size: 70896
+  extract:
+    cmd: python pipelines/extract.py
+    deps:
+    - path: config/config.yaml
+      hash: md5
+      md5: 14143d558caca83d33d0fac86a0f7ac5
+      size: 1298
+    - path: data/raw/articles.parquet
+      hash: md5
+      md5: dc0cf954d681f97cfe765079fc1ab84e
+      size: 70896
+    - path: pipelines/extract.py
+      hash: md5
+      md5: fb6914582c88ad04b6d3b1c9be1d602f
+      size: 1953
+    - path: src/extractor.py
+      hash: md5
+      md5: 6bb12a73aed5d51269d131ae2d78c8c4
+      size: 1538
+    outs:
+    - path: data/processed/mentions.parquet
+      hash: md5
+      md5: 1ee8e951cbd8cbfa90c38c58a949bfb9
+      size: 9101
+  score:
+    cmd: python pipelines/score.py
+    deps:
+    - path: config/config.yaml
+      hash: md5
+      md5: 14143d558caca83d33d0fac86a0f7ac5
+      size: 1298
+    - path: config/inference_config.yaml
+      hash: md5
+      md5: d1cf7ecd1fd23db51576f172ae86b46d
+      size: 1715
+    - path: data/processed/mentions.parquet
+      hash: md5
+      md5: 1ee8e951cbd8cbfa90c38c58a949bfb9
+      size: 9101
+    - path: pipelines/score.py
+      hash: md5
+      md5: e5271e38631c2bac0709ccf17d92ad72
+      size: 2804
+    - path: src/buzz.py
+      hash: md5
+      md5: 0ee59ba5d89aae00880b06182e4e835c
+      size: 2561
+    - path: src/price.py
+      hash: md5
+      md5: 6bcbaf669f8dd7165447599a8ce07701
+      size: 2021
+    - path: src/sentiment.py
+      hash: md5
+      md5: 898d28b1e885bbe033cfcef684b27f9e
+      size: 2175
+    outs:
+    - path: data/processed/buzz_scores.parquet
+      hash: md5
+      md5: 05912770632234340036e1014efa1079
+      size: 10137
+  signal:
+    cmd: python pipelines/signal_stage.py
+    deps:
+    - path: config/inference_config.yaml
+      hash: md5
+      md5: d1cf7ecd1fd23db51576f172ae86b46d
+      size: 1715
+    - path: data/processed/buzz_scores.parquet
+      hash: md5
+      md5: 05912770632234340036e1014efa1079
+      size: 10137
+    - path: db/repository.py
+      hash: md5
+      md5: 32b7b21d8a4dda7a84cb1aae83c4a9bc
+      size: 8503
+    - path: pipelines/signal_stage.py
+      hash: md5
+      md5: c3ff74edbfe5881296ef0bc7bc5d01e4
+      size: 1783
+    - path: src/signals.py
+      hash: md5
+      md5: 4fe5e6ad829433fde87e89024412f2f8
+      size: 2957
+    outs:
+    - path: data/processed/signals.parquet
+      hash: md5
+      md5: 4c57d218eb1d83f03c18c43c09337deb
+      size: 5248

@@ -1,0 +1,45 @@
+# Inference configuration — all parameters tracked as MLflow experiment variables.
+# Changing any value here constitutes a new experiment run.
+# Run mlflow_experiments.py to log a sweep of variants.
+
+signal_thresholds:
+  # Minimum 2-hour sentiment delta to trigger a BUY signal.
+  # Higher = fewer but higher-conviction BUY signals.
+  buy_delta_threshold: 0.20
+
+  # Minimum current sentiment score required alongside buy_delta to confirm BUY.
+  # Prevents BUY signals on tickers with low absolute sentiment.
+  buy_sentiment_floor: 0.60
+
+  # Maximum (most negative) 2-hour delta to trigger a SELL signal.
+  # Lower (more negative) = fewer but stronger SELL signals.
+  sell_delta_threshold: -0.20
+
+  # Maximum current sentiment score allowed alongside sell_delta to confirm SELL.
+  # Prevents SELL signals when overall tone is still positive.
+  sell_sentiment_ceiling: 0.40
+
+  # Minimum absolute delta to trigger WATCH (neither strong enough for BUY/SELL).
+  # Acts as the noise floor — smaller deltas → HOLD.
+  watch_delta_threshold: 0.05
+
+buzz_formula:
+  # Per-mention amplifier added to the buzz score multiplier.
+  # buzz = mention_count * avg_sentiment * (1 + mention_count * mention_amplifier)
+  # Higher = buzz score scales more aggressively with volume of mentions.
+  mention_amplifier: 0.10
+
+alerts:
+  # Absolute buzz score threshold required to send a legacy buzz alert.
+  buzz_threshold: 1.5
+
+  # Minimum number of article mentions before a ticker is alert-eligible.
+  min_mentions_to_alert: 2
+
+recency_weights:
+  # Sentiment score multiplier applied based on article age.
+  # Newer articles carry more weight in the buzz computation.
+  within_1h: 1.0
+  within_6h: 0.7
+  within_24h: 0.4
+  older: 0.1

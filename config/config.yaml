@@ -1,0 +1,57 @@
+watchlist:
+  indian:
+    - RELIANCE
+    - TCS
+    - HDFCBANK
+    - INFY
+    - WIPRO
+    - ICICIBANK
+    - SBIN
+    - BAJFINANCE
+    - ADANIENT
+    - HINDUNILVR
+    - TATAMOTORS
+    - MARUTI
+    - ZOMATO
+    - PAYTM
+    - NYKAA
+  us:
+    - AAPL
+    - TSLA
+    - GOOGL
+    - MSFT
+    - NVDA
+    - AMZN
+    - META
+    - AMD
+    - PLTR
+    - RIVN
+
+scraping:
+  feeds:
+    - name: "Economic Times"
+      url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
+    - name: "Moneycontrol"
+      url: "https://www.moneycontrol.com/rss/MCtopnews.xml"
+    - name: "CNBC Markets"
+      url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+    - name: "Yahoo Finance"
+      url: "https://finance.yahoo.com/news/rssindex"
+    - name: "ET Tech"
+      url: "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"
+    - name: "MarketWatch"
+      url: "https://feeds.marketwatch.com/marketwatch/topstories/"
+    - name: "Livemint Markets"
+      url: "https://www.livemint.com/rss/markets"
+    - name: "NDTV Profit"
+      url: "https://feeds.feedburner.com/ndtvprofit-latest"
+  max_articles_per_feed: 50
+
+scheduler:
+  interval_minutes: 30
+  morning_digest_time: "09:00"
+  timezone: "Asia/Kolkata"
+
+model:
+  name: "ProsusAI/finbert"
+  batch_size: 16

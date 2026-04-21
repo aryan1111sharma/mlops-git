@@ -1,0 +1,108 @@
+name: CD — GCP Cloud Run
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  REGION: asia-south1
+  API_SERVICE: sentrade-api
+  PIPELINE_SERVICE: sentrade-pipeline
+  DASHBOARD_SERVICE: sentrade-dashboard
+  REGISTRY: asia-south1-docker.pkg.dev
+
+jobs:
+  deploy:
+    name: Build, push and deploy to Cloud Run
+    runs-on: ubuntu-latest
+    # Requires these repository secrets:
+    #   GCP_PROJECT_ID   — GCP project ID
+    #   GCP_SA_KEY       — base64-encoded service account JSON with roles:
+    #                      Cloud Run Admin, Artifact Registry Writer, Storage Admin
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.api
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.API_SERVICE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push pipeline image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.pipeline
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.PIPELINE_SERVICE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push dashboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.dashboard
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.DASHBOARD_SERVICE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy API to Cloud Run
+        run: |
+          gcloud run deploy ${{ env.API_SERVICE }} \
+            --image=${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.API_SERVICE }}:${{ github.sha }} \
+            --region=${{ env.REGION }} \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8000 \
+            --memory=2Gi \
+            --cpu=2 \
+            --timeout=60 \
+            --set-env-vars="SENTRADE_DB_PATH=/tmp/sentrade.db"
+
+      - name: Deploy dashboard to Cloud Run
+        run: |
+          gcloud run deploy ${{ env.DASHBOARD_SERVICE }} \
+            --image=${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.DASHBOARD_SERVICE }}:${{ github.sha }} \
+            --region=${{ env.REGION }} \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8501 \
+            --memory=1Gi \
+            --cpu=1 \
+            --set-env-vars="SENTRADE_DB_PATH=/tmp/sentrade.db"
+
+      - name: Deploy pipeline to Cloud Run Jobs
+        run: |
+          gcloud run jobs deploy ${{ env.PIPELINE_SERVICE }} \
+            --image=${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/sentrade/${{ env.PIPELINE_SERVICE }}:${{ github.sha }} \
+            --region=${{ env.REGION }} \
+            --memory=2Gi \
+            --cpu=2 \
+            --set-env-vars="SENTRADE_DB_PATH=/tmp/sentrade.db" \
+            --task-timeout=3600

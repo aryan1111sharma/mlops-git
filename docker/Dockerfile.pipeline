@@ -1,0 +1,43 @@
+# ── Stage 1: deps + model download ────────────────────────────────────────────
+FROM python:3.11-slim AS builder
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential git \
+    && rm -rf /var/lib/apt/lists/*
+
+# CPU-only torch to avoid 2.4 GB CUDA build on Linux
+RUN pip install --no-cache-dir \
+        torch==2.5.1 \
+        --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Pre-cache FinBERT — pipeline service must score on startup
+RUN python -c "\
+from transformers import AutoTokenizer, AutoModelForSequenceClassification; \
+AutoTokenizer.from_pretrained('ProsusAI/finbert'); \
+AutoModelForSequenceClassification.from_pretrained('ProsusAI/finbert')"
+
+
+# ── Stage 2: lean runtime ──────────────────────────────────────────────────────
+FROM python:3.11-slim
+WORKDIR /app
+
+COPY --from=builder /usr/local/lib/python3.11/site-packages \
+                    /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /root/.cache/huggingface /root/.cache/huggingface
+
+COPY src/       src/
+COPY db/        db/
+COPY alerts/    alerts/
+COPY config/    config/
+COPY pipelines/ pipelines/
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# --schedule starts APScheduler (runs immediately then every 30 min)
+CMD ["python", "pipelines/run_pipeline.py", "--schedule"]

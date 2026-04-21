@@ -1,0 +1,40 @@
+# ── Stage 1: deps ─────────────────────────────────────────────────────────────
+# Dashboard does not need torch/transformers at runtime, but we install the same
+# requirements.txt for consistency (matches other services, simplifies CI cache).
+FROM python:3.11-slim AS builder
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# CPU-only torch — requirement comes from shared requirements.txt
+RUN pip install --no-cache-dir \
+        torch==2.5.1 \
+        --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# ── Stage 2: lean runtime ──────────────────────────────────────────────────────
+FROM python:3.11-slim
+WORKDIR /app
+
+COPY --from=builder /usr/local/lib/python3.11/site-packages \
+                    /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Dashboard reads from SQLite via db/repository.py and serves config/config.yaml
+COPY dashboard/ dashboard/
+COPY db/        db/
+COPY config/    config/
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+EXPOSE 8501
+CMD ["streamlit", "run", "dashboard/app.py", \
+     "--server.port=8501", \
+     "--server.address=0.0.0.0", \
+     "--server.headless=true"]

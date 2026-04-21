@@ -1,0 +1,38 @@
+# Core ML — stable released versions, Python 3.11 compatible
+# NOTE: Do NOT install torchvision alongside torch==2.5.1 — version mismatches
+#       break transformers' pipeline import via torchvision's meta registrations.
+torch==2.5.1
+transformers==4.46.0
+
+# Data / feeds
+feedparser==6.0.11
+yfinance==0.2.48
+pandas==2.2.3
+pyarrow==17.0.0
+
+# Scheduling
+apscheduler==3.10.4
+pytz==2024.2
+
+# Web / API
+fastapi==0.115.0
+uvicorn==0.32.0
+requests==2.32.3
+httpx==0.27.2
+
+# Dashboard
+streamlit==1.39.0
+plotly==5.24.1
+
+# Config / env
+pyyaml==6.0.2
+python-dotenv==1.0.1
+
+# MLOps
+mlflow==2.17.0
+dvc==3.55.0
+dvc-gs==3.0.1
+pathspec==0.12.1
+
+# Monitoring (Evidently wired in final step — listed here for Docker layer caching)
+evidently==0.4.33

@@ -1,0 +1,44 @@
+stages:
+
+  ingest:
+    cmd: python pipelines/ingest.py
+    deps:
+      - pipelines/ingest.py
+      - src/scraper.py
+      - config/config.yaml
+    outs:
+      - data/raw/articles.parquet
+
+  extract:
+    cmd: python pipelines/extract.py
+    deps:
+      - pipelines/extract.py
+      - src/extractor.py
+      - config/config.yaml
+      - data/raw/articles.parquet
+    outs:
+      - data/processed/mentions.parquet
+
+  score:
+    cmd: python pipelines/score.py
+    deps:
+      - pipelines/score.py
+      - src/sentiment.py
+      - src/buzz.py
+      - src/price.py
+      - config/config.yaml
+      - config/inference_config.yaml
+      - data/processed/mentions.parquet
+    outs:
+      - data/processed/buzz_scores.parquet
+
+  signal:
+    cmd: python pipelines/signal_stage.py
+    deps:
+      - pipelines/signal_stage.py
+      - src/signals.py
+      - db/repository.py
+      - config/inference_config.yaml
+      - data/processed/buzz_scores.parquet
+    outs:
+      - data/processed/signals.parquet
