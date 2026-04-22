@@ -1,0 +1,30 @@
+{
+  "report_name": "no_drift_report",
+  "drift_detected": false,
+  "drifted_columns": 0,
+  "total_columns": 3,
+  "share_drifted": 0.0,
+  "per_column": [
+    {
+      "column": "mention_count",
+      "stattest": "Wasserstein distance (normed)",
+      "drift_score": 0.069918,
+      "drift_detected": false,
+      "threshold": 0.15
+    },
+    {
+      "column": "avg_sentiment",
+      "stattest": "Wasserstein distance (normed)",
+      "drift_score": 0.066663,
+      "drift_detected": false,
+      "threshold": 0.15
+    },
+    {
+      "column": "buzz_score",
+      "stattest": "Wasserstein distance (normed)",
+      "drift_score": 0.010631,
+      "drift_detected": false,
+      "threshold": 0.15
+    }
+  ]
+}

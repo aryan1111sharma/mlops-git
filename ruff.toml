@@ -11,3 +11,5 @@ ignore = [
 "tests/*" = ["F841"]
 "pipelines/*" = ["E402"]  # module-level imports not at top (sys.path manipulation)
 "api/*" = ["E402"]        # same pattern — sys.path fix before imports
+"mlflow_experiments.py" = ["E402"]
+"monitoring/*" = ["E402"]
