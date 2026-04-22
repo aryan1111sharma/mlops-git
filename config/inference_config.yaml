@@ -5,7 +5,8 @@
 signal_thresholds:
   # Minimum 2-hour sentiment delta to trigger a BUY signal.
   # Higher = fewer but higher-conviction BUY signals.
-  buy_delta_threshold: 0.20
+  buy_delta_threshold: 0.10
+  
 
   # Minimum current sentiment score required alongside buy_delta to confirm BUY.
   # Prevents BUY signals on tickers with low absolute sentiment.
